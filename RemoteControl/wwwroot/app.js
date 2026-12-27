@@ -1,6 +1,8 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const view = $('view'), canvas = $('screen'), drawLayer = $('drawLayer'), cursorIcon = $('cursor');
+const mediaCanvas = $('mediaCanvas'), mediaCtx = mediaCanvas.getContext('2d', { alpha: false });
+const cameraVideo = $('cameraVideo');
 const context = canvas.getContext('2d', { alpha: false });
 const drawCtx = drawLayer.getContext('2d');
 const CLOSED_BY_NEW_CONNECTION = 4001;
@@ -28,6 +30,25 @@ let drawOpSeq = 0;
 let lastDrawRev = -1;
 let drawMouseActive = false;
 let drawTouch = null;                  // 畫記模式的觸控手勢
+
+// ---------- 鏡頭／圖片即時投影狀態 ----------
+let mediaMode = null;                  // null | 'camera' | 'image'
+let cameraStream = null;
+let cameraFacing = localStorage.getItem('cameraFacing') || 'environment';
+let cameraMirror = localStorage.getItem('cameraMirror') === 'true';
+let mediaRaf = 0;
+let mediaSending = false;
+let mediaLastSend = 0;
+let mediaAckTimer = 0;
+let mediaToken = 0;
+let mediaImageDirty = false;
+const mediaSourceCanvas = document.createElement('canvas');
+const mediaSourceCtx = mediaSourceCanvas.getContext('2d', { alpha: false });
+let mediaAnnotations = [];
+let mediaRedoStack = [];
+let mediaActiveStroke = null;
+let mediaDrawMouse = false;
+let mediaDrawTouch = null;
 
 const send = message => { if (socket?.readyState === 1) socket.send(JSON.stringify(message)); };
 const isFreehand = tool => tool === 'pen' || tool === 'highlighter';
@@ -57,6 +78,7 @@ function clearLocalAnnotations() {
 }
 
 function showLogin(message) {
+  stopMediaProjection(false);
   clearLocalAnnotations();
   setDrawMode(false);
   setDrawRailOpen(false);
@@ -101,6 +123,7 @@ function connect() {
     });
   };
   current.onclose = event => {
+    stopMediaProjection(false);
     clearLocalAnnotations();
     if (leaving) return;
     if (event.code === CLOSED_BY_NEW_CONNECTION) showLogin('已由另一個裝置接手操作。重新整理可取回控制。');
@@ -158,15 +181,27 @@ function receive(message) {
       updateDrawActionButtons();
       renderAnnotations();
       break;
+    case 'media_ack':
+      mediaSending = false;
+      clearTimeout(mediaAckTimer);
+      if (mediaMode === 'image' && mediaImageDirty) {
+        mediaImageDirty = false;
+        sendMediaCanvasFrame(mediaToken, 0.84);
+      }
+      break;
+    case 'media_closed':
+      stopMediaProjection(false);
+      notice('電腦端已結束畫面投影');
+      break;
   }
 }
 
 let noticeTimer;
-function notice(text, keep = false) {
+function notice(text, keep = false, duration = 2000) {
   clearTimeout(noticeTimer);
   $('notice').textContent = text;
   $('notice').hidden = !text;
-  if (text && !keep) noticeTimer = setTimeout(() => { $('notice').hidden = true; }, 2000);
+  if (text && !keep) noticeTimer = setTimeout(() => { $('notice').hidden = true; }, duration);
 }
 
 // ---------- 畫面縮放:觸控板模式放大時跟著游標移動 ----------
@@ -392,8 +427,11 @@ function setDrawMode(enabled) {
   drawMode = enabled;
   if (!enabled) {
     finishStroke();
+    finishMediaStroke();
     drawMouseActive = false;
     drawTouch = null;
+    mediaDrawMouse = false;
+    mediaDrawTouch = null;
     closeDrawFlyouts();
   } else {
     release();
@@ -403,7 +441,9 @@ function setDrawMode(enabled) {
   }
   $('remote').classList.toggle('drawing-mode', drawMode);
   view.classList.toggle('drawing', drawMode);
+  $('mediaStage').classList.toggle('drawing', drawMode);
   $('drawTab').setAttribute('data-tip', drawMode ? '畫記中（點此展開）' : '畫筆工具');
+  updateDrawActionButtons();
   layout();
 }
 
@@ -440,6 +480,13 @@ function toggleDrawFlyout(flyoutId, triggerId) {
 }
 
 function updateDrawActionButtons() {
+  if (mediaMode) {
+    const hasAny = mediaAnnotations.length > 0 || mediaActiveStroke !== null;
+    $('drawUndo').disabled = !hasAny;
+    $('drawRedo').disabled = mediaRedoStack.length === 0;
+    $('drawClear').disabled = !hasAny;
+    return;
+  }
   const hasAny = annotations.length > 0 || activeStroke !== null;
   $('drawUndo').disabled = !canUndo;
   $('drawRedo').disabled = !canRedo;
@@ -810,6 +857,31 @@ for (const [id, b] of [['padLeft', 0], ['padRight', 2]]) {
 
 window.addEventListener('keydown', event => {
   if ($('remote').hidden || $('dock').contains(document.activeElement)) return;
+  if (mediaMode) {
+    if (drawMode) {
+      const mod = event.ctrlKey || event.metaKey;
+      if (mod && event.key.toLowerCase() === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) redoMediaStroke(); else undoMediaStroke();
+        return;
+      }
+      if (mod && event.key.toLowerCase() === 'y') {
+        event.preventDefault();
+        redoMediaStroke();
+        return;
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setDrawMode(false);
+        setDrawRailOpen(false);
+        return;
+      }
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      stopMediaProjection(true);
+    }
+    return;
+  }
   if (drawMode) {
     const mod = event.ctrlKey || event.metaKey;
     if (mod && event.key.toLowerCase() === 'z') {
@@ -835,7 +907,11 @@ window.addEventListener('keyup', event => {
 });
 // 離開頁面或切到文字框時放開所有按鍵,避免遠端卡鍵
 const release = () => send({ t: 'release' });
-window.addEventListener('blur', () => { release(); if (drawMouseActive) { drawMouseActive = false; finishStroke(); } });
+window.addEventListener('blur', () => {
+  release();
+  if (drawMouseActive) { drawMouseActive = false; finishStroke(); }
+  if (mediaDrawMouse) { mediaDrawMouse = false; finishMediaStroke(); }
+});
 $('dock').addEventListener('focusin', release);
 document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
 
@@ -854,7 +930,9 @@ function openDrawRail() {
   setDrawMode(true);
   setDrawRailOpen(true);
   togglePanel('');
-  if (firstEnter) notice('畫記模式：直接在畫面上畫記，會即時顯示在電腦螢幕');
+  if (firstEnter) {
+    notice(mediaMode ? '畫記模式：可直接在鏡頭／圖片上畫記，PC 會同步顯示' : '畫記模式：直接在畫面上畫記，會即時顯示在電腦螢幕');
+  }
 }
 
 $('drawTab').onclick = () => {
@@ -876,6 +954,428 @@ $('toolRailCollapse').onclick = () => {
 $('showLink').onclick = () => { togglePanel('Link'); if (!$('linkPanel').hidden) $('link').focus(); };
 $('showText').onclick = () => { togglePanel('Text'); if (!$('textPanel').hidden) $('text').focus(); };
 $('showKeys').onclick = () => togglePanel('Keys');
+$('showCamera').onclick = () => {
+  $('showCamera').blur();
+  startCameraProjection();
+};
+$('showPhoto').onclick = () => {
+  $('showPhoto').blur();
+  $('mediaFile').click();
+};
+
+// ---------- 鏡頭／圖片即時最大化投影 ----------
+
+function updateMediaUI() {
+  const isCam = mediaMode === 'camera';
+  const isImg = mediaMode === 'image';
+  const active = isCam || isImg;
+  $('mediaStage').hidden = !active;
+  $('remote').classList.toggle('media-mode', active);
+  $('showCamera').classList.toggle('active', isCam);
+  $('showPhoto').classList.toggle('active', isImg);
+  $('mediaTitle').textContent = isCam ? '鏡頭投影中' : '圖片投影中';
+  $('mediaFlip').hidden = !isCam;
+  $('mediaSwitchCam').hidden = !isCam;
+  $('mediaStartCam').hidden = !isImg;
+  $('mediaPickPhoto').textContent = isImg ? '換一張圖' : '改投圖片';
+  $('mediaFlip').setAttribute('aria-pressed', String(cameraMirror));
+  $('mediaFlip').textContent = cameraMirror ? '水平翻轉：開' : '水平翻轉';
+}
+
+function stopCameraStreamOnly() {
+  if (mediaRaf) { cancelAnimationFrame(mediaRaf); mediaRaf = 0; }
+  clearTimeout(mediaAckTimer);
+  mediaSending = false;
+  if (cameraStream) {
+    for (const track of cameraStream.getTracks()) track.stop();
+    cameraStream = null;
+  }
+  cameraVideo.srcObject = null;
+}
+
+function resetMediaAnnotations() {
+  mediaAnnotations = [];
+  mediaRedoStack = [];
+  mediaActiveStroke = null;
+  mediaDrawMouse = false;
+  mediaDrawTouch = null;
+  mediaImageDirty = false;
+  updateDrawActionButtons();
+}
+
+function getMediaDisplayRect() {
+  const box = $('mediaStage').getBoundingClientRect();
+  const mw = Math.max(1, mediaCanvas.width), mh = Math.max(1, mediaCanvas.height);
+  const s = Math.min(box.width / mw, box.height / mh);
+  const dw = mw * s, dh = mh * s;
+  return { left: box.left + (box.width - dw) / 2, top: box.top + (box.height - dh) / 2, width: dw, height: dh };
+}
+
+function toMediaNormalized(clientX, clientY) {
+  const r = getMediaDisplayRect();
+  return {
+    x: Math.min(1, Math.max(0, (clientX - r.left) / Math.max(1, r.width))),
+    y: Math.min(1, Math.max(0, (clientY - r.top) / Math.max(1, r.height))),
+  };
+}
+
+function constrainMediaPoint(start, end, tool) {
+  const w = Math.max(1, mediaCanvas.width), h = Math.max(1, mediaCanvas.height);
+  const dx = (end.x - start.x) * w, dy = (end.y - start.y) * h;
+  if (tool === 'line' || tool === 'arrow') {
+    const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+    const len = Math.hypot(dx, dy);
+    return {
+      x: Math.min(1, Math.max(0, start.x + (Math.cos(angle) * len) / w)),
+      y: Math.min(1, Math.max(0, start.y + (Math.sin(angle) * len) / h)),
+    };
+  }
+  const side = Math.max(Math.abs(dx), Math.abs(dy));
+  return {
+    x: Math.min(1, Math.max(0, start.x + (Math.sign(dx || 1) * side) / w)),
+    y: Math.min(1, Math.max(0, start.y + (Math.sign(dy || 1) * side) / h)),
+  };
+}
+
+function drawMediaAnnotationsOverlay() {
+  const w = mediaCanvas.width, h = mediaCanvas.height;
+  if (!w || !h) return;
+  for (const item of mediaAnnotations) drawItem(mediaCtx, item, w, h);
+  if (mediaActiveStroke) drawItem(mediaCtx, mediaActiveStroke, w, h);
+}
+
+function renderMediaImage(forceSend = false) {
+  if (mediaMode !== 'image' || !mediaSourceCanvas.width) return;
+  if (mediaCanvas.width !== mediaSourceCanvas.width || mediaCanvas.height !== mediaSourceCanvas.height) {
+    mediaCanvas.width = mediaSourceCanvas.width;
+    mediaCanvas.height = mediaSourceCanvas.height;
+  }
+  mediaCtx.drawImage(mediaSourceCanvas, 0, 0);
+  drawMediaAnnotationsOverlay();
+  if (forceSend) {
+    if (!mediaSending) {
+      mediaImageDirty = false;
+      sendMediaCanvasFrame(mediaToken, 0.84);
+    } else {
+      mediaImageDirty = true;
+    }
+  } else if (!mediaSending && performance.now() - mediaLastSend >= 60) {
+    mediaImageDirty = false;
+    sendMediaCanvasFrame(mediaToken, 0.8);
+  }
+}
+
+function beginMediaStroke(nx, ny) {
+  const id = `m${Date.now().toString(36)}_${++strokeSeq}`;
+  const pts = isFreehand(drawTool) ? [[nx, ny]] : [[nx, ny], [nx, ny]];
+  mediaActiveStroke = { id, tool: drawTool, color: drawColor, size: drawSize, points: pts };
+  updateDrawActionButtons();
+  if (mediaMode === 'image') renderMediaImage(false);
+}
+
+function updateMediaStroke(nx, ny, shiftKey = false) {
+  if (!mediaActiveStroke) return;
+  if (isFreehand(mediaActiveStroke.tool)) {
+    const last = mediaActiveStroke.points[mediaActiveStroke.points.length - 1];
+    const distPx = Math.hypot((nx - last[0]) * mediaCanvas.width, (ny - last[1]) * mediaCanvas.height);
+    if (distPx < 1.5) return;
+    mediaActiveStroke.points.push([nx, ny]);
+  } else {
+    let target = { x: nx, y: ny };
+    if (shiftKey) {
+      target = constrainMediaPoint(
+        { x: mediaActiveStroke.points[0][0], y: mediaActiveStroke.points[0][1] },
+        target,
+        mediaActiveStroke.tool
+      );
+    }
+    mediaActiveStroke.points[1] = [target.x, target.y];
+  }
+  if (mediaMode === 'image') renderMediaImage(false);
+}
+
+function finishMediaStroke() {
+  if (!mediaActiveStroke) return;
+  mediaAnnotations.push(mediaActiveStroke);
+  mediaActiveStroke = null;
+  mediaRedoStack = [];
+  updateDrawActionButtons();
+  if (mediaMode === 'image') renderMediaImage(true);
+}
+
+function undoMediaStroke() {
+  if (mediaActiveStroke) mediaActiveStroke = null;
+  else if (mediaAnnotations.length > 0) mediaRedoStack.push(mediaAnnotations.pop());
+  updateDrawActionButtons();
+  if (mediaMode === 'image') renderMediaImage(true);
+}
+
+function redoMediaStroke() {
+  if (mediaRedoStack.length > 0) mediaAnnotations.push(mediaRedoStack.pop());
+  updateDrawActionButtons();
+  if (mediaMode === 'image') renderMediaImage(true);
+}
+
+function clearMediaStrokes() {
+  resetMediaAnnotations();
+  if (mediaMode === 'image') renderMediaImage(true);
+  notice('已清除投影畫記');
+}
+
+function stopMediaProjection(notifyServer = true) {
+  const wasActive = mediaMode !== null;
+  mediaToken++;
+  stopCameraStreamOnly();
+  mediaMode = null;
+  resetMediaAnnotations();
+  mediaCanvas.width = 1;
+  mediaCanvas.height = 1;
+  mediaSourceCanvas.width = 1;
+  mediaSourceCanvas.height = 1;
+  updateMediaUI();
+  updateDrawActionButtons();
+  if (notifyServer && wasActive) send({ t: 'media_close' });
+}
+
+function drawToMediaCanvas(source, srcW, srcH, maxEdge, mirror) {
+  const ratio = Math.min(1, maxEdge / Math.max(srcW, srcH));
+  const w = Math.max(1, Math.round(srcW * ratio));
+  const h = Math.max(1, Math.round(srcH * ratio));
+  if (mediaCanvas.width !== w || mediaCanvas.height !== h) {
+    mediaCanvas.width = w;
+    mediaCanvas.height = h;
+  }
+  mediaCtx.save();
+  if (mirror) {
+    mediaCtx.translate(w, 0);
+    mediaCtx.scale(-1, 1);
+  }
+  mediaCtx.drawImage(source, 0, 0, w, h);
+  mediaCtx.restore();
+}
+
+function sendMediaCanvasFrame(token, quality) {
+  if (token !== mediaToken || socket?.readyState !== 1 || mediaSending) return;
+  mediaSending = true;
+  mediaLastSend = performance.now();
+  clearTimeout(mediaAckTimer);
+  mediaAckTimer = setTimeout(() => { mediaSending = false; }, 900);
+  mediaCanvas.toBlob(async blob => {
+    if (!blob || token !== mediaToken || socket?.readyState !== 1) {
+      mediaSending = false;
+      clearTimeout(mediaAckTimer);
+      return;
+    }
+    try {
+      const buf = await blob.arrayBuffer();
+      if (token === mediaToken && socket?.readyState === 1) socket.send(buf);
+      else { mediaSending = false; clearTimeout(mediaAckTimer); }
+    } catch {
+      mediaSending = false;
+      clearTimeout(mediaAckTimer);
+    }
+  }, 'image/jpeg', quality);
+}
+
+function pumpCameraFrame(token) {
+  if (token !== mediaToken || mediaMode !== 'camera') return;
+  if (cameraVideo.readyState >= 2 && cameraVideo.videoWidth > 0) {
+    drawToMediaCanvas(cameraVideo, cameraVideo.videoWidth, cameraVideo.videoHeight, 1280, cameraMirror);
+    drawMediaAnnotationsOverlay();
+    if (!mediaSending && performance.now() - mediaLastSend >= 55) {
+      sendMediaCanvasFrame(token, 0.72);
+    }
+  }
+  mediaRaf = requestAnimationFrame(() => pumpCameraFrame(token));
+}
+
+async function startCameraProjection() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    notice('啟用平板／手機鏡頭需要 HTTPS：請在電腦端開啟「使用 HTTPS 加密連線」並重新掃碼', false, 4500);
+    return;
+  }
+  const token = ++mediaToken;
+  stopCameraStreamOnly();
+  setDrawMode(false);
+  setDrawRailOpen(false);
+  setToolRailOpen(false);
+  notice('正在啟動鏡頭…', true);
+
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: cameraFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false,
+    });
+  } catch {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    } catch {
+      notice('無法存取鏡頭，請確認瀏覽器已允許相機權限', false, 3500);
+      return;
+    }
+  }
+
+  if (token !== mediaToken) {
+    for (const track of stream.getTracks()) track.stop();
+    return;
+  }
+
+  cameraStream = stream;
+  cameraVideo.srcObject = stream;
+  try { await cameraVideo.play(); } catch { }
+  resetMediaAnnotations();
+  mediaMode = 'camera';
+  mediaLastSend = 0;
+  updateMediaUI();
+  updateDrawActionButtons();
+  notice('已啟動鏡頭即時投影，PC 畫面同步顯示中');
+  pumpCameraFrame(token);
+}
+
+async function projectImageFile(file) {
+  if (!file) return;
+  const token = ++mediaToken;
+  stopCameraStreamOnly();
+  setDrawMode(false);
+  setDrawRailOpen(false);
+  setToolRailOpen(false);
+  notice('正在載入圖片…', true);
+
+  try {
+    let source, w, h, cleanup = () => {};
+    if (typeof createImageBitmap === 'function') {
+      const bitmap = await createImageBitmap(file);
+      source = bitmap;
+      w = bitmap.width;
+      h = bitmap.height;
+      cleanup = () => bitmap.close();
+    } else {
+      const url = URL.createObjectURL(file);
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = reject;
+        el.src = url;
+      });
+      source = img;
+      w = img.naturalWidth;
+      h = img.naturalHeight;
+      cleanup = () => URL.revokeObjectURL(url);
+    }
+
+    if (token !== mediaToken) { cleanup(); return; }
+    const ratio = Math.min(1, 1920 / Math.max(w, h));
+    const sw = Math.max(1, Math.round(w * ratio));
+    const sh = Math.max(1, Math.round(h * ratio));
+    mediaSourceCanvas.width = sw;
+    mediaSourceCanvas.height = sh;
+    mediaSourceCtx.drawImage(source, 0, 0, sw, sh);
+    cleanup();
+
+    resetMediaAnnotations();
+    mediaMode = 'image';
+    updateMediaUI();
+    updateDrawActionButtons();
+    renderMediaImage(true);
+    notice('圖片已即時投放至 PC 畫面');
+  } catch {
+    notice('無法讀取這張圖片，請換一張再試', false, 3000);
+  }
+}
+
+// 投影舞台上的畫筆滑鼠／觸控事件
+$('mediaStage').addEventListener('mousedown', event => {
+  if (!mediaMode || !drawMode || event.button !== 0 || $('mediaBar').contains(event.target)) return;
+  event.preventDefault();
+  document.activeElement?.blur();
+  closeDrawFlyouts();
+  mediaDrawMouse = true;
+  const pt = toMediaNormalized(event.clientX, event.clientY);
+  beginMediaStroke(pt.x, pt.y);
+});
+window.addEventListener('mousemove', event => {
+  if (!mediaDrawMouse) return;
+  const pt = toMediaNormalized(event.clientX, event.clientY);
+  updateMediaStroke(pt.x, pt.y, event.shiftKey);
+});
+window.addEventListener('mouseup', event => {
+  if (!mediaDrawMouse) return;
+  event.preventDefault();
+  mediaDrawMouse = false;
+  finishMediaStroke();
+});
+$('mediaStage').addEventListener('touchstart', event => {
+  if (!mediaMode || !drawMode || $('mediaBar').contains(event.target)) return;
+  event.preventDefault();
+  document.activeElement?.blur();
+  closeDrawFlyouts();
+  if (event.targetTouches.length === 1) {
+    const t = event.targetTouches[0];
+    mediaDrawTouch = { startX: t.clientX, startY: t.clientY, started: false };
+  }
+}, { passive: false });
+$('mediaStage').addEventListener('touchmove', event => {
+  if (!mediaMode || !drawMode || !mediaDrawTouch || event.targetTouches.length !== 1) return;
+  event.preventDefault();
+  const t = event.targetTouches[0];
+  if (!mediaDrawTouch.started) {
+    if (Math.hypot(t.clientX - mediaDrawTouch.startX, t.clientY - mediaDrawTouch.startY) < 2) return;
+    mediaDrawTouch.started = true;
+    const start = toMediaNormalized(mediaDrawTouch.startX, mediaDrawTouch.startY);
+    beginMediaStroke(start.x, start.y);
+  }
+  const pt = toMediaNormalized(t.clientX, t.clientY);
+  updateMediaStroke(pt.x, pt.y);
+}, { passive: false });
+$('mediaStage').addEventListener('touchend', event => {
+  if (!mediaMode || !drawMode || !mediaDrawTouch) return;
+  event.preventDefault();
+  if (!mediaDrawTouch.started && isFreehand(drawTool)) {
+    const pt = toMediaNormalized(mediaDrawTouch.startX, mediaDrawTouch.startY);
+    beginMediaStroke(pt.x, pt.y);
+    finishMediaStroke();
+  } else if (mediaDrawTouch.started) {
+    finishMediaStroke();
+  }
+  if (event.targetTouches.length === 0) mediaDrawTouch = null;
+}, { passive: false });
+$('mediaStage').addEventListener('touchcancel', () => {
+  if (mediaDrawTouch) { finishMediaStroke(); mediaDrawTouch = null; }
+});
+
+$('mediaFile').addEventListener('change', event => {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (file) projectImageFile(file);
+});
+$('mediaFlip').onclick = () => {
+  cameraMirror = !cameraMirror;
+  localStorage.setItem('cameraMirror', String(cameraMirror));
+  updateMediaUI();
+  mediaLastSend = 0;
+  $('mediaFlip').blur();
+};
+$('mediaSwitchCam').onclick = () => {
+  cameraFacing = cameraFacing === 'environment' ? 'user' : 'environment';
+  localStorage.setItem('cameraFacing', cameraFacing);
+  $('mediaSwitchCam').blur();
+  startCameraProjection();
+};
+$('mediaPickPhoto').onclick = () => {
+  $('mediaPickPhoto').blur();
+  $('mediaFile').click();
+};
+$('mediaStartCam').onclick = () => {
+  $('mediaStartCam').blur();
+  startCameraProjection();
+};
+$('mediaClose').onclick = () => {
+  $('mediaClose').blur();
+  stopMediaProjection(true);
+  notice('已結束畫面投影');
+};
+updateMediaUI();
 
 // 畫記右側縱列事件
 $('drawTools').onclick = event => {
@@ -910,10 +1410,17 @@ $('drawSizes').onclick = event => {
 };
 $('drawSizeRange').addEventListener('input', event => selectDrawSize(event.target.value));
 
-$('drawUndo').onclick = () => { closeDrawFlyouts(); send({ t: 'draw_undo', seq: ++drawOpSeq }); };
-$('drawRedo').onclick = () => { closeDrawFlyouts(); send({ t: 'draw_redo', seq: ++drawOpSeq }); };
+$('drawUndo').onclick = () => {
+  closeDrawFlyouts();
+  if (mediaMode) undoMediaStroke(); else send({ t: 'draw_undo', seq: ++drawOpSeq });
+};
+$('drawRedo').onclick = () => {
+  closeDrawFlyouts();
+  if (mediaMode) redoMediaStroke(); else send({ t: 'draw_redo', seq: ++drawOpSeq });
+};
 $('drawClear').onclick = () => {
   closeDrawFlyouts();
+  if (mediaMode) { clearMediaStrokes(); return; }
   clearLocalAnnotations();
   send({ t: 'draw_clear', seq: ++drawOpSeq });
   notice('已清除所有畫記');
@@ -921,7 +1428,7 @@ $('drawClear').onclick = () => {
 $('drawExit').onclick = () => {
   setDrawMode(false);
   setDrawRailOpen(false);
-  notice('已切回遠端操控模式');
+  notice(mediaMode ? '已收起畫記模式' : '已切回遠端操控模式');
 };
 
 // 初始化畫筆預設選擇
@@ -983,6 +1490,7 @@ $('fullscreen').onclick = event => {
 
 $('disconnect').onclick = async () => {
   leaving = true;
+  stopMediaProjection(true);
   clearLocalAnnotations();
   setDrawMode(false);
   setDrawRailOpen(false);

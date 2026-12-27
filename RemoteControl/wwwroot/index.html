@@ -30,6 +30,21 @@
     <svg id="cursor" viewBox="0 0 12 19"><path d="M1 1v14l3.5-3 2.5 6 2.5-1-2.5-6H11z"/></svg>
   </div>
 
+  <!-- 鏡頭／圖片全螢幕最大化即時投影舞台（與 PC 顯示完全同步） -->
+  <div id="mediaStage" hidden>
+    <canvas id="mediaCanvas"></canvas>
+    <video id="cameraVideo" playsinline muted autoplay hidden></video>
+    <div id="mediaBar" role="toolbar" aria-label="投影控制列">
+      <span id="mediaTitle" class="media-badge">鏡頭投影中</span>
+      <button id="mediaFlip" type="button" aria-pressed="false">水平翻轉</button>
+      <button id="mediaSwitchCam" type="button">前後鏡頭</button>
+      <button id="mediaPickPhoto" type="button">選擇圖片</button>
+      <button id="mediaStartCam" type="button" hidden>切換鏡頭</button>
+      <button id="mediaClose" type="button" class="primary">結束投影</button>
+    </div>
+  </div>
+  <input id="mediaFile" type="file" accept="image/*" hidden>
+
   <!-- 左側中央可收合操作工具列（單一縱列，與右側畫筆對稱） -->
   <aside id="dock" class="collapsed" aria-label="遠端操作工具列">
     <button id="collapse" type="button" aria-label="展開操作工具列" aria-expanded="false" data-tip="操作工具">
@@ -55,6 +70,15 @@
         </button>
         <button id="showKeys" type="button" class="rail-btn rail-lavender" aria-label="常用快捷鍵" aria-expanded="false" data-tip="快捷鍵">
           <svg viewBox="0 0 24 24"><path d="M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>
+        </button>
+
+        <span class="rail-divider" aria-hidden="true"></span>
+
+        <button id="showCamera" type="button" class="rail-btn rail-berry" aria-label="投放平板鏡頭畫面" data-tip="鏡頭投影">
+          <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </button>
+        <button id="showPhoto" type="button" class="rail-btn rail-sky" aria-label="選擇圖片即時投放" data-tip="投放圖片">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>
         </button>
 
         <span class="rail-divider" aria-hidden="true"></span>

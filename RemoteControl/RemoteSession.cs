@@ -7,14 +7,15 @@ using System.Text.RegularExpressions;
 
 namespace RemoteControl;
 
-/// <summary>一個已登入的遠端連線:送出畫面,並執行收到的操作與螢幕畫記。</summary>
+/// <summary>一個已登入的遠端連線:送出畫面,並執行收到的操作、螢幕畫記與鏡頭／圖片投放。</summary>
 sealed class RemoteSession(
     WebSocket socket,
     Func<string> getClipboard,
     Action<string> setClipboard,
-    AnnotationManager annotations)
+    AnnotationManager annotations,
+    MediaManager media)
 {
-    const int MaxMessageBytes = 1024 * 1024;
+    const int MaxMessageBytes = 8 * 1024 * 1024;
     const int FrameIntervalMs = 33;
 
     readonly InputSimulator _input = new();
@@ -27,6 +28,7 @@ sealed class RemoteSession(
     public async Task RunAsync()
     {
         annotations.SyncRequested += OnAnnotationSync;
+        media.ClosedByHost += OnMediaClosedByHost;
         var screenTask = Task.Run(SendScreenAsync);
         try
         {
@@ -37,12 +39,23 @@ sealed class RemoteSession(
         finally
         {
             annotations.SyncRequested -= OnAnnotationSync;
+            media.ClosedByHost -= OnMediaClosedByHost;
             _closing = true;
             _input.ReleaseAll();
             annotations.End();
             _cts.Cancel();
             await screenTask;
         }
+    }
+
+    void OnMediaClosedByHost()
+    {
+        if (_closing) return;
+        _ = Task.Run(async () =>
+        {
+            try { await SendJsonAsync(new { t = "media_closed" }); }
+            catch (Exception e) when (e is WebSocketException or OperationCanceledException) { }
+        });
     }
 
     void OnAnnotationSync(AnnotationSnapshot snapshot)
@@ -129,6 +142,18 @@ sealed class RemoteSession(
             if (message.Length > MaxMessageBytes) return;
             if (!result.EndOfMessage) continue;
 
+            if (result.MessageType == WebSocketMessageType.Binary)
+            {
+                var payload = message.ToArray();
+                message.SetLength(0);
+                if (!_closing && payload.Length > 0)
+                {
+                    media.UpdateFrame(payload);
+                    await SendJsonAsync(new { t = "media_ack" });
+                }
+                continue;
+            }
+
             var command = JsonSerializer.Deserialize<Command>(message.ToArray(), JsonSerializerOptions.Web);
             message.SetLength(0);
             if (command != null && !_closing) await ExecuteAsync(command);
@@ -196,6 +221,9 @@ sealed class RemoteSession(
                 break;
             case "draw_clear":
                 await SendAnnotationSyncAsync(annotations.Clear());
+                break;
+            case "media_close":
+                media.Close();
                 break;
         }
     }

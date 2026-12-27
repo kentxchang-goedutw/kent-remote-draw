@@ -15,7 +15,8 @@ sealed class WebServer(
     Settings settings,
     Func<string> getClipboard,
     Action<string> setClipboard,
-    AnnotationManager annotations)
+    AnnotationManager annotations,
+    MediaManager media)
 {
     // WebSocket 關閉代碼;4001 在 app.js 也會用到
     const int ClosedByNewConnection = 4001, ClosedByHost = 4003;
@@ -95,7 +96,7 @@ sealed class WebServer(
         headers.CacheControl = "no-store";
         headers.XFrameOptions = "DENY";
         headers.XContentTypeOptions = "nosniff";
-        headers.ContentSecurityPolicy = "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' blob: data:";
+        headers.ContentSecurityPolicy = "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' blob: data:; media-src 'self' blob:";
         await next(context);
     }
 
@@ -141,11 +142,12 @@ sealed class WebServer(
         }
 
         using var socket = await context.WebSockets.AcceptWebSocketAsync();
-        var session = new RemoteSession(socket, getClipboard, setClipboard, annotations);
+        var session = new RemoteSession(socket, getClipboard, setClipboard, annotations, media);
         if (Interlocked.Exchange(ref _session, session) is { } old)
         {
             await old.CloseAsync(ClosedByNewConnection);
             annotations.Clear();
+            media.Close();
         }
         ClientChanged?.Invoke(context.Connection.RemoteIpAddress!.ToString());
         try { await session.RunAsync(); }
@@ -154,6 +156,7 @@ sealed class WebServer(
             if (Interlocked.CompareExchange(ref _session, null, session) == session)
             {
                 annotations.Clear();
+                media.Close();
                 ClientChanged?.Invoke(null);
             }
         }

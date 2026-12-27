@@ -129,8 +129,76 @@ footer a { color: var(--berry); font-weight: 600; }
   background: var(--glass); border: 1.5px solid var(--line); border-radius: 999px;
   backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
   box-shadow: var(--shadow-macaron);
-  z-index: 6;
+  z-index: 8;
 }
+#remote.media-mode #notice { top: calc(68px + env(safe-area-inset-top)); }
+
+/* ---------- 鏡頭／圖片全螢幕最大化投影舞台 ---------- */
+#mediaStage {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: #141118;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#mediaStage.drawing { cursor: crosshair; }
+#mediaCanvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+#mediaBar {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  max-width: calc(100vw - 16px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 6px 8px 6px 14px;
+  background: var(--glass);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 12px 32px rgba(20, 12, 24, 0.42), inset 0 1px rgba(255, 255, 255, 0.9);
+  z-index: 7;
+}
+#mediaBar::-webkit-scrollbar { display: none; }
+.media-badge {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  margin-right: 2px;
+}
+#mediaBar button {
+  min-height: 34px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+#mediaFlip[aria-pressed="true"] {
+  background: var(--mint-soft);
+  border-color: var(--mint);
+  color: #164f41;
+}
+#remote.media-mode #padButtons { display: none; }
 
 /* ---------- 左右兩側中央對稱可收合馬卡龍工具列 ---------- */
 #dock, #drawDock {
@@ -312,9 +380,14 @@ footer a { color: var(--berry); font-weight: 600; }
 .rail-btn svg .filled { fill: currentColor; stroke: currentColor; }
 
 /* 左側工具列馬卡龍色點綴 */
+.rail-berry { color: var(--berry); }
+.rail-berry:hover:not(:disabled),
+.rail-berry.active { background: var(--berry-soft); border-color: #ef9bb7; color: #7d193d; }
+
 .rail-sky { color: var(--sky); }
 .rail-sky:hover:not(:disabled),
-.rail-sky[aria-expanded="true"] { background: var(--sky-soft); border-color: #9ec0f4; color: #2659a8; }
+.rail-sky[aria-expanded="true"],
+.rail-sky.active { background: var(--sky-soft); border-color: #9ec0f4; color: #2659a8; }
 
 .rail-mint { color: var(--mint); }
 .rail-mint:hover:not(:disabled),

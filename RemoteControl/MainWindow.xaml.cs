@@ -25,11 +25,14 @@ public partial class MainWindow : Window
 
     readonly Settings _settings = Settings.Load();
     readonly AnnotationManager _annotations = new();
+    readonly MediaManager _media = new();
     AnnotationOverlay? _overlay;
+    MediaOverlay? _mediaOverlay;
     readonly WebServer _server;
     readonly Forms.NotifyIcon _tray = new();
     readonly Forms.ToolStripMenuItem _trayDisconnect = new("中斷連線");
     readonly Forms.ToolStripMenuItem _trayClearAnnotations = new("清除螢幕畫記") { Enabled = false };
+    readonly Forms.ToolStripMenuItem _trayCloseMedia = new("結束畫面投影") { Enabled = false };
     readonly Dictionary<Color, Gdi.Icon> _trayIcons = new[] { StoppedColor, WaitingColor, ConnectedColor }
         .ToDictionary(color => color, DrawTrayIcon);
     bool _running, _exiting, _trayTipShown;
@@ -42,9 +45,11 @@ public partial class MainWindow : Window
         _server = new WebServer(_settings,
             () => Dispatcher.Invoke(() => Forms.Clipboard.GetText()),
             text => Dispatcher.Invoke(() => Forms.Clipboard.SetDataObject(text, true, 5, 100)),
-            _annotations);
+            _annotations,
+            _media);
         _server.ClientChanged += ip => Dispatcher.BeginInvoke(() => ShowClient(ip));
         _annotations.Changed += () => Dispatcher.BeginInvoke(RefreshAnnotations);
+        _media.FrameChanged += frame => Dispatcher.BeginInvoke(() => RefreshMedia(frame));
 
         Port.Text = _settings.Port.ToString();
         PreventSleep.IsChecked = _settings.PreventSleep;
@@ -52,11 +57,13 @@ public partial class MainWindow : Window
 
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("顯示視窗", null, (_, _) => ShowWindow());
+        menu.Items.Add(_trayCloseMedia);
         menu.Items.Add(_trayClearAnnotations);
         menu.Items.Add(_trayDisconnect);
         menu.Items.Add("結束程式", null, (_, _) => { _exiting = true; Close(); });
         _trayDisconnect.Click += async (_, _) => await _server.DisconnectAsync();
         _trayClearAnnotations.Click += (_, _) => _annotations.Clear(notifyClients: true);
+        _trayCloseMedia.Click += (_, _) => _media.Close(notifyClient: true);
         _tray.ContextMenuStrip = menu;
         _tray.DoubleClick += (_, _) => ShowWindow();
 
@@ -117,8 +124,11 @@ public partial class MainWindow : Window
     {
         Toggle.IsEnabled = UseHttps.IsEnabled = false;
         _annotations.Clear();
+        _media.Close();
         _overlay?.Close();
         _overlay = null;
+        _mediaOverlay?.Close();
+        _mediaOverlay = null;
         await Task.Run(_server.StopAsync);
         _running = false;
         Urls.Items.Clear();
@@ -151,6 +161,24 @@ public partial class MainWindow : Window
         _overlay?.UpdateItems(items);
         ClearAnnotations.IsEnabled = _trayClearAnnotations.Enabled = has;
         ClearAnnotations.ToolTip = has ? $"清除目前螢幕上的 {items.Count} 筆畫記" : "目前沒有畫記";
+    }
+
+    void RefreshMedia(byte[]? frame)
+    {
+        if (frame == null)
+        {
+            _mediaOverlay?.HideProjection();
+            _trayCloseMedia.Enabled = false;
+            return;
+        }
+        if (_mediaOverlay == null)
+        {
+            _mediaOverlay = new MediaOverlay();
+            _mediaOverlay.EscapePressed += () => _media.Close(notifyClient: true);
+        }
+        _mediaOverlay.ShowFrame(frame);
+        _trayCloseMedia.Enabled = true;
+        if (_annotations.HasAnnotations) RefreshAnnotations();
     }
 
     async void SetPassword_Click(object sender, RoutedEventArgs e) => await SavePasswordAsync();
@@ -315,6 +343,8 @@ public partial class MainWindow : Window
     {
         _overlay?.Close();
         _overlay = null;
+        _mediaOverlay?.Close();
+        _mediaOverlay = null;
         _tray.Dispose();
         base.OnClosed(e);
     }
