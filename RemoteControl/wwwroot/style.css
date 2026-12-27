@@ -198,6 +198,11 @@ footer a { color: var(--berry); font-weight: 600; }
   border-color: var(--mint);
   color: #164f41;
 }
+#mediaFreeze[aria-pressed="true"] {
+  background: var(--sky-soft);
+  border-color: var(--sky);
+  color: #1d4e9b;
+}
 #remote.media-mode #padButtons { display: none; }
 
 /* ---------- 左右兩側中央對稱可收合馬卡龍工具列 ---------- */

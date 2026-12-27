@@ -36,6 +36,7 @@ let mediaMode = null;                  // null | 'camera' | 'image'
 let cameraStream = null;
 let cameraFacing = localStorage.getItem('cameraFacing') || 'environment';
 let cameraMirror = localStorage.getItem('cameraMirror') === 'true';
+let cameraFrozen = false;
 let mediaRaf = 0;
 let mediaSending = false;
 let mediaLastSend = 0;
@@ -184,7 +185,7 @@ function receive(message) {
     case 'media_ack':
       mediaSending = false;
       clearTimeout(mediaAckTimer);
-      if (mediaMode === 'image' && mediaImageDirty) {
+      if ((mediaMode === 'image' || (mediaMode === 'camera' && cameraFrozen)) && mediaImageDirty) {
         mediaImageDirty = false;
         sendMediaCanvasFrame(mediaToken, 0.84);
       }
@@ -973,11 +974,14 @@ function updateMediaUI() {
   $('remote').classList.toggle('media-mode', active);
   $('showCamera').classList.toggle('active', isCam);
   $('showPhoto').classList.toggle('active', isImg);
-  $('mediaTitle').textContent = isCam ? '鏡頭投影中' : '圖片投影中';
+  $('mediaTitle').textContent = isCam ? (cameraFrozen ? '鏡頭已凍結' : '鏡頭投影中') : '圖片投影中';
+  $('mediaFreeze').hidden = !isCam;
   $('mediaFlip').hidden = !isCam;
   $('mediaSwitchCam').hidden = !isCam;
   $('mediaStartCam').hidden = !isImg;
   $('mediaPickPhoto').textContent = isImg ? '換一張圖' : '改投圖片';
+  $('mediaFreeze').setAttribute('aria-pressed', String(cameraFrozen));
+  $('mediaFreeze').textContent = cameraFrozen ? '取消凍結' : '凍結畫面';
   $('mediaFlip').setAttribute('aria-pressed', String(cameraMirror));
   $('mediaFlip').textContent = cameraMirror ? '水平翻轉：開' : '水平翻轉';
 }
@@ -1044,8 +1048,9 @@ function drawMediaAnnotationsOverlay() {
   if (mediaActiveStroke) drawItem(mediaCtx, mediaActiveStroke, w, h);
 }
 
-function renderMediaImage(forceSend = false) {
-  if (mediaMode !== 'image' || !mediaSourceCanvas.width) return;
+function renderStaticMedia(forceSend = false) {
+  const isStatic = mediaMode === 'image' || (mediaMode === 'camera' && cameraFrozen);
+  if (!isStatic || !mediaSourceCanvas.width) return;
   if (mediaCanvas.width !== mediaSourceCanvas.width || mediaCanvas.height !== mediaSourceCanvas.height) {
     mediaCanvas.width = mediaSourceCanvas.width;
     mediaCanvas.height = mediaSourceCanvas.height;
@@ -1070,7 +1075,7 @@ function beginMediaStroke(nx, ny) {
   const pts = isFreehand(drawTool) ? [[nx, ny]] : [[nx, ny], [nx, ny]];
   mediaActiveStroke = { id, tool: drawTool, color: drawColor, size: drawSize, points: pts };
   updateDrawActionButtons();
-  if (mediaMode === 'image') renderMediaImage(false);
+  renderStaticMedia(false);
 }
 
 function updateMediaStroke(nx, ny, shiftKey = false) {
@@ -1091,7 +1096,7 @@ function updateMediaStroke(nx, ny, shiftKey = false) {
     }
     mediaActiveStroke.points[1] = [target.x, target.y];
   }
-  if (mediaMode === 'image') renderMediaImage(false);
+  renderStaticMedia(false);
 }
 
 function finishMediaStroke() {
@@ -1100,25 +1105,25 @@ function finishMediaStroke() {
   mediaActiveStroke = null;
   mediaRedoStack = [];
   updateDrawActionButtons();
-  if (mediaMode === 'image') renderMediaImage(true);
+  renderStaticMedia(true);
 }
 
 function undoMediaStroke() {
   if (mediaActiveStroke) mediaActiveStroke = null;
   else if (mediaAnnotations.length > 0) mediaRedoStack.push(mediaAnnotations.pop());
   updateDrawActionButtons();
-  if (mediaMode === 'image') renderMediaImage(true);
+  renderStaticMedia(true);
 }
 
 function redoMediaStroke() {
   if (mediaRedoStack.length > 0) mediaAnnotations.push(mediaRedoStack.pop());
   updateDrawActionButtons();
-  if (mediaMode === 'image') renderMediaImage(true);
+  renderStaticMedia(true);
 }
 
 function clearMediaStrokes() {
   resetMediaAnnotations();
-  if (mediaMode === 'image') renderMediaImage(true);
+  renderStaticMedia(true);
   notice('已清除投影畫記');
 }
 
@@ -1126,6 +1131,7 @@ function stopMediaProjection(notifyServer = true) {
   const wasActive = mediaMode !== null;
   mediaToken++;
   stopCameraStreamOnly();
+  cameraFrozen = false;
   mediaMode = null;
   resetMediaAnnotations();
   mediaCanvas.width = 1;
@@ -1179,7 +1185,7 @@ function sendMediaCanvasFrame(token, quality) {
 
 function pumpCameraFrame(token) {
   if (token !== mediaToken || mediaMode !== 'camera') return;
-  if (cameraVideo.readyState >= 2 && cameraVideo.videoWidth > 0) {
+  if (!cameraFrozen && cameraVideo.readyState >= 2 && cameraVideo.videoWidth > 0) {
     drawToMediaCanvas(cameraVideo, cameraVideo.videoWidth, cameraVideo.videoHeight, 1280, cameraMirror);
     drawMediaAnnotationsOverlay();
     if (!mediaSending && performance.now() - mediaLastSend >= 55) {
@@ -1224,6 +1230,7 @@ async function startCameraProjection() {
   cameraStream = stream;
   cameraVideo.srcObject = stream;
   try { await cameraVideo.play(); } catch { }
+  cameraFrozen = false;
   resetMediaAnnotations();
   mediaMode = 'camera';
   mediaLastSend = 0;
@@ -1237,6 +1244,7 @@ async function projectImageFile(file) {
   if (!file) return;
   const token = ++mediaToken;
   stopCameraStreamOnly();
+  cameraFrozen = false;
   setDrawMode(false);
   setDrawRailOpen(false);
   setToolRailOpen(false);
@@ -1277,7 +1285,7 @@ async function projectImageFile(file) {
     mediaMode = 'image';
     updateMediaUI();
     updateDrawActionButtons();
-    renderMediaImage(true);
+    renderStaticMedia(true);
     notice('圖片已即時投放至 PC 畫面');
   } catch {
     notice('無法讀取這張圖片，請換一張再試', false, 3000);
@@ -1349,9 +1357,50 @@ $('mediaFile').addEventListener('change', event => {
   event.target.value = '';
   if (file) projectImageFile(file);
 });
+$('mediaFreeze').onclick = () => {
+  if (mediaMode !== 'camera') return;
+  if (!cameraFrozen) {
+    if (cameraVideo.readyState < 2 || !cameraVideo.videoWidth) return;
+    const ratio = Math.min(1, 1280 / Math.max(cameraVideo.videoWidth, cameraVideo.videoHeight));
+    const sw = Math.max(1, Math.round(cameraVideo.videoWidth * ratio));
+    const sh = Math.max(1, Math.round(cameraVideo.videoHeight * ratio));
+    mediaSourceCanvas.width = sw;
+    mediaSourceCanvas.height = sh;
+    mediaSourceCtx.save();
+    if (cameraMirror) {
+      mediaSourceCtx.translate(sw, 0);
+      mediaSourceCtx.scale(-1, 1);
+    }
+    mediaSourceCtx.drawImage(cameraVideo, 0, 0, sw, sh);
+    mediaSourceCtx.restore();
+    cameraFrozen = true;
+    updateMediaUI();
+    renderStaticMedia(true);
+    notice('已凍結鏡頭畫面，可直接畫記講解');
+  } else {
+    cameraFrozen = false;
+    mediaLastSend = 0;
+    updateMediaUI();
+    notice('已恢復即時鏡頭畫面');
+  }
+  $('mediaFreeze').blur();
+};
 $('mediaFlip').onclick = () => {
   cameraMirror = !cameraMirror;
   localStorage.setItem('cameraMirror', String(cameraMirror));
+  if (mediaMode === 'camera' && cameraFrozen && mediaSourceCanvas.width > 1) {
+    // 凍結狀態下按水平翻轉也即時翻轉已凍結的定格畫面
+    const tmp = document.createElement('canvas');
+    tmp.width = mediaSourceCanvas.width;
+    tmp.height = mediaSourceCanvas.height;
+    tmp.getContext('2d').drawImage(mediaSourceCanvas, 0, 0);
+    mediaSourceCtx.save();
+    mediaSourceCtx.translate(tmp.width, 0);
+    mediaSourceCtx.scale(-1, 1);
+    mediaSourceCtx.drawImage(tmp, 0, 0);
+    mediaSourceCtx.restore();
+    renderStaticMedia(true);
+  }
   updateMediaUI();
   mediaLastSend = 0;
   $('mediaFlip').blur();
