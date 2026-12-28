@@ -1,0 +1,123 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RemoteControl.MainWindow" x:ClassModifier="internal"
+        Title="剛好遙畫 v1.1.2 - 區網平板遙控+畫記工具" Width="800" Height="648"
+        WindowStartupLocation="CenterScreen" CanResize="False"
+        ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="60">
+  <Panel>
+    <!-- 背景:淡藍色系法式馬卡龍粉彩 -->
+    <Rectangle>
+      <Rectangle.Fill>
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+          <GradientStop Color="#EAF6FF" Offset="0"/>
+          <GradientStop Color="#DCEEFF" Offset=".52"/>
+          <GradientStop Color="#E6F8FB" Offset="1"/>
+        </LinearGradientBrush>
+      </Rectangle.Fill>
+    </Rectangle>
+    <Rectangle>
+      <Rectangle.Fill>
+        <RadialGradientBrush Center="10%,5%" GradientOrigin="10%,5%" RadiusX="62%" RadiusY="65%">
+          <GradientStop Color="#A69ED6FF" Offset="0"/>
+          <GradientStop Color="#009ED6FF" Offset="1"/>
+        </RadialGradientBrush>
+      </Rectangle.Fill>
+    </Rectangle>
+    <Rectangle>
+      <Rectangle.Fill>
+        <RadialGradientBrush Center="95%,8%" GradientOrigin="95%,8%" RadiusX="55%" RadiusY="60%">
+          <GradientStop Color="#80C7D8FF" Offset="0"/>
+          <GradientStop Color="#00C7D8FF" Offset="1"/>
+        </RadialGradientBrush>
+      </Rectangle.Fill>
+    </Rectangle>
+    <Rectangle>
+      <Rectangle.Fill>
+        <RadialGradientBrush Center="95%,100%" GradientOrigin="95%,100%" RadiusX="60%" RadiusY="65%">
+          <GradientStop Color="#99B2EFE8" Offset="0"/>
+          <GradientStop Color="#00B2EFE8" Offset="1"/>
+        </RadialGradientBrush>
+      </Rectangle.Fill>
+    </Rectangle>
+
+    <Grid Margin="22,0,22,12" RowDefinitions="60,*,Auto" ColumnDefinitions="300,18,*">
+      <!-- 標題列(左邊留給 macOS 的視窗按鈕) -->
+      <Border x:Name="TitleBar" Grid.ColumnSpan="3" Background="Transparent">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="62,0,0,0">
+          <Image x:Name="Logo" Width="34" Height="34"/>
+          <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+            <TextBlock Classes="bold" Text="剛好遙畫 v1.1.2" FontSize="18"/>
+            <TextBlock Text="區網平板遙控+畫記工具" FontSize="11.5" Foreground="{StaticResource Soft}"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- 左:QR Code -->
+      <Border Grid.Row="1" Classes="panel">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Classes="bold" Text="手機掃描即可連線" FontSize="15" HorizontalAlignment="Center" Margin="0,0,0,12"/>
+          <Button x:Name="CopyUrl" Theme="{StaticResource Btn}" DockPanel.Dock="Bottom" Content="複製網址" Click="CopyUrl_Click" Margin="0,8,0,0"/>
+          <ComboBox x:Name="Urls" DockPanel.Dock="Bottom" Margin="0,12,0,0" SelectionChanged="Urls_SelectionChanged" AutomationProperties.Name="連線網址"/>
+          <Border Background="White" BorderBrush="#F2DFEC" BorderThickness="1.2" CornerRadius="16" Padding="18">
+            <Panel>
+              <Image x:Name="Qr" RenderOptions.BitmapInterpolationMode="None" AutomationProperties.Name="連線 QR Code"/>
+              <TextBlock x:Name="QrHint" Text="啟動服務後&#10;在這裡顯示 QR Code" Foreground="{StaticResource Soft}" TextAlignment="Center"
+                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Panel>
+          </Border>
+        </DockPanel>
+      </Border>
+
+      <!-- 右:狀態與設定 -->
+      <Grid Grid.Row="1" Grid.Column="2" RowDefinitions="Auto,14,*">
+        <Border Classes="panel">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal">
+              <Panel Width="26" Height="26" Margin="0,0,12,0">
+                <Ellipse x:Name="Halo" Opacity=".35"/>
+                <Ellipse x:Name="Dot" Width="14" Height="14"/>
+              </Panel>
+              <TextBlock x:Name="Status" Classes="bold" FontSize="22" VerticalAlignment="Center"/>
+            </StackPanel>
+            <UniformGrid Columns="3" Margin="-4,16,-4,0">
+              <Button x:Name="Toggle" Theme="{StaticResource Btn}" Classes="primary" Margin="4,0" Height="42" Click="Toggle_Click"/>
+              <Button x:Name="Disconnect" Theme="{StaticResource Btn}" Content="中斷連線" Margin="4,0" Height="42" Click="Disconnect_Click"/>
+              <Button x:Name="ClearAnnotations" Theme="{StaticResource Btn}" Classes="mint" Content="清除畫記" Margin="4,0" Height="42" Click="ClearAnnotations_Click" IsEnabled="False"/>
+            </UniformGrid>
+          </StackPanel>
+        </Border>
+
+        <Border Grid.Row="2" Classes="panel">
+          <StackPanel>
+            <TextBlock x:Name="PasswordLabel" Classes="label"/>
+            <DockPanel>
+              <Button x:Name="SetPassword" Theme="{StaticResource Btn}" DockPanel.Dock="Right" Content="儲存密碼" Margin="8,0,0,0" Width="126" Click="SetPassword_Click"/>
+              <TextBox x:Name="Password" PasswordChar="●" KeyDown="Password_KeyDown" AutomationProperties.Name="密碼"/>
+            </DockPanel>
+            <TextBlock Classes="label" Text="連接埠(停止服務時才能更改)" Margin="0,14,0,6"/>
+            <DockPanel>
+              <Button Theme="{StaticResource Btn}" DockPanel.Dock="Right" Content="檢查 Mac 權限" Margin="8,0,0,0" Width="126" Padding="4,0" Click="Permissions_Click"/>
+              <TextBox x:Name="Port" MaxLength="5" AutomationProperties.Name="連接埠"/>
+            </DockPanel>
+            <ToggleButton x:Name="PreventSleep" Theme="{StaticResource Switch}" Content="服務執行時不讓電腦睡眠" Margin="0,14,0,0" Click="PreventSleep_Click"/>
+            <ToggleButton x:Name="UseHttps" Theme="{StaticResource Switch}" Content="使用 HTTPS 加密連線" Margin="0,12,0,0" Click="UseHttps_Click"/>
+            <Border Background="#FFF6FA" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="12" Padding="11,8" Margin="0,8,0,0">
+              <StackPanel Spacing="3">
+                <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Soft}" LineHeight="18"><Run Text="• 關閉（HTTP，預設）：" Foreground="{StaticResource Ink}"/><Run Text="平板掃描直接開啟，不跳憑證警告；適合教室／家中等信任區網。"/></TextBlock>
+                <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Soft}" LineHeight="18"><Run Text="• 開啟（HTTPS 加密）：" Foreground="{StaticResource Ink}"/><Run Text="全程加密密碼與畫面，支援平板即時鏡頭投影；首次需略過自簽憑證警告。"/></TextBlock>
+              </StackPanel>
+            </Border>
+            <TextBlock x:Name="Message" Foreground="{StaticResource Berry}" TextWrapping="Wrap" FontSize="13" Margin="0,10,0,0" AutomationProperties.LiveSetting="Polite"/>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- 版權說明 -->
+      <StackPanel Grid.Row="2" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
+        <StackPanel.Styles><Style Selector="TextBlock"><Setter Property="FontSize" Value="12.5"/></Style></StackPanel.Styles>
+        <TextBlock Text="Made by " xml:space="preserve" Foreground="{StaticResource Soft}" VerticalAlignment="Center"/>
+        <Button Theme="{StaticResource LinkBtn}" Content="阿剛老師" Click="Author_Click" VerticalAlignment="Center"/>
+        <TextBlock Text=" | 非商業授權 PolyForm Noncommercial 1.0.0,禁止販售" xml:space="preserve" Foreground="{StaticResource Soft}" VerticalAlignment="Center"/>
+      </StackPanel>
+    </Grid>
+  </Panel>
+</Window>

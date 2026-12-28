@@ -11,6 +11,8 @@
   <a href="https://github.com/kentxchang-goedutw/kent-remote-draw/releases/latest"><strong>⬇️ 前往 Releases 下載單一免安裝執行檔（剛好遙畫.exe）</strong></a>
 </p>
 
+> **使用 Mac 的老師：** 請看 [Mac 版說明](剛好遙畫_Mac版/README.md)。需要 macOS 14 以上，Apple 晶片和 Intel 的 Mac 各用不同的 zip，可從 [Releases](https://github.com/kentxchang-goedutw/kent-remote-draw/releases/latest) 下載。
+
 ---
 
 ## 為什麼適合教學現場？

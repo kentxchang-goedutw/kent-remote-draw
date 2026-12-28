@@ -1,0 +1,150 @@
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="RemoteControl.App" x:ClassModifier="internal" Name="剛好遙畫" RequestedThemeVariant="Light">
+  <Application.Resources>
+    <!-- 馬卡龍配色 -->
+    <SolidColorBrush x:Key="Ink" Color="#433242"/>
+    <SolidColorBrush x:Key="Soft" Color="#6E586C"/>
+    <SolidColorBrush x:Key="Card" Color="#DEFFFFFF"/>
+    <SolidColorBrush x:Key="Line" Color="#E6CCE0"/>
+    <SolidColorBrush x:Key="Berry" Color="#C23461"/>
+    <SolidColorBrush x:Key="FieldBg" Color="#FCFFFFFF"/>
+    <!-- 粗體用黑體,因為 Avalonia 在 macOS 上選不到蘋方的粗體 -->
+    <FontFamily x:Key="BoldFont">Heiti TC, PingFang TC, Noto Sans CJK TC, sans-serif</FontFamily>
+    <LinearGradientBrush x:Key="Strawberry" StartPoint="0%,0%" EndPoint="100%,100%">
+      <GradientStop Color="#FFB7CB" Offset="0"/>
+      <GradientStop Color="#FF95B2" Offset=".52"/>
+      <GradientStop Color="#FFB39B" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Pistachio" StartPoint="0%,0%" EndPoint="100%,100%">
+      <GradientStop Color="#CFF7EB" Offset="0"/>
+      <GradientStop Color="#B3ECDD" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- 按鈕 -->
+    <ControlTheme x:Key="Btn" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Background" Value="#FFF5F9"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Setter Property="Padding" Value="12,0"/>
+      <Setter Property="Height" Value="38"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Panel>
+            <Border Name="Ring" Margin="-3" CornerRadius="14" BorderThickness="2" BorderBrush="{StaticResource Berry}" IsVisible="False"/>
+            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="12"/>
+            <Border Name="Shade" Background="#E05780" Opacity="0" CornerRadius="12"/>
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" Margin="{TemplateBinding Padding}"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Panel>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover /template/ Border#Shade"><Setter Property="Opacity" Value=".09"/></Style>
+      <Style Selector="^:pressed /template/ Border#Shade"><Setter Property="Opacity" Value=".18"/></Style>
+      <Style Selector="^:focus-visible /template/ Border#Ring"><Setter Property="IsVisible" Value="True"/></Style>
+      <Style Selector="^:disabled"><Setter Property="Opacity" Value=".45"/></Style>
+      <Style Selector="^.primary">
+        <Setter Property="Background" Value="{StaticResource Strawberry}"/>
+        <Setter Property="BorderBrush" Value="#F38CA9"/>
+        <Setter Property="Foreground" Value="#431E2B"/>
+        <Setter Property="FontFamily" Value="{StaticResource BoldFont}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+      </Style>
+      <Style Selector="^.mint">
+        <Setter Property="Background" Value="{StaticResource Pistachio}"/>
+        <Setter Property="BorderBrush" Value="#8BD9C5"/>
+        <Setter Property="Foreground" Value="#1E4A41"/>
+        <Setter Property="FontFamily" Value="{StaticResource BoldFont}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+      </Style>
+    </ControlTheme>
+
+    <!-- 看起來像超連結的按鈕 -->
+    <ControlTheme x:Key="LinkBtn" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource Berry}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Ring" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" CornerRadius="4">
+            <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" TextDecorations="Underline"/>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:focus-visible /template/ Border#Ring"><Setter Property="BorderBrush" Value="{StaticResource Berry}"/></Style>
+    </ControlTheme>
+
+    <!-- 開關 -->
+    <ControlTheme x:Key="Switch" TargetType="ToggleButton">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <DockPanel Background="Transparent">
+            <Panel DockPanel.Dock="Right" Width="46" Height="26">
+              <Border Name="Ring" Margin="-3" CornerRadius="16" BorderThickness="2" BorderBrush="{StaticResource Berry}" IsVisible="False"/>
+              <Border Name="Track" CornerRadius="13" Background="#E4D4E0" BorderBrush="#D2BCD0" BorderThickness="1">
+                <Ellipse Name="Knob" Width="18" Height="18" Fill="White" HorizontalAlignment="Left" Margin="3,0"/>
+              </Border>
+            </Panel>
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" VerticalAlignment="Center"/>
+          </DockPanel>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:checked /template/ Border#Track"><Setter Property="Background" Value="#63CCB0"/><Setter Property="BorderBrush" Value="#4AB69A"/></Style>
+      <Style Selector="^:checked /template/ Ellipse#Knob"><Setter Property="HorizontalAlignment" Value="Right"/></Style>
+      <Style Selector="^:focus-visible /template/ Border#Ring"><Setter Property="IsVisible" Value="True"/></Style>
+      <Style Selector="^:disabled"><Setter Property="Opacity" Value=".55"/></Style>
+    </ControlTheme>
+
+    <!-- 輸入框在各種狀態的顏色 -->
+    <StaticResource x:Key="TextControlBackground" ResourceKey="FieldBg"/>
+    <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="FieldBg"/>
+    <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="FieldBg"/>
+    <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#8CFFFFFF"/>
+    <StaticResource x:Key="TextControlBorderBrush" ResourceKey="Line"/>
+    <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="Line"/>
+    <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="Berry"/>
+    <StaticResource x:Key="TextControlBorderBrushDisabled" ResourceKey="Line"/>
+    <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="#8CFFFFFF"/>
+    <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="Line"/>
+    <Thickness x:Key="TextControlBorderThemeThicknessFocused">1.2</Thickness>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes><ColorPaletteResources x:Key="Light" Accent="#D64572"/></FluentTheme.Palettes>
+    </FluentTheme>
+    <Style Selector="Window">
+      <Setter Property="FontFamily" Value="PingFang TC, Heiti TC, Noto Sans CJK TC, sans-serif"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+    </Style>
+    <Style Selector="ToolTip"><Setter Property="FontFamily" Value="PingFang TC, Heiti TC, Noto Sans CJK TC"/><Setter Property="FontSize" Value="12"/></Style>
+    <Style Selector="TextBlock.bold"><Setter Property="FontFamily" Value="{StaticResource BoldFont}"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="TextBlock.label"><Setter Property="Foreground" Value="{StaticResource Soft}"/><Setter Property="FontSize" Value="13"/><Setter Property="Margin" Value="0,0,0,6"/></Style>
+    <Style Selector="TextBox">
+      <Setter Property="Height" Value="38"/>
+      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="BorderThickness" Value="1.2"/>
+      <Setter Property="Padding" Value="12,0"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="CaretBrush" Value="{StaticResource Ink}"/>
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="Height" Value="38"/>
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="Background" Value="{StaticResource FieldBg}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+    </Style>
+    <Style Selector="Border.panel">
+      <Setter Property="Background" Value="{StaticResource Card}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+      <Setter Property="BorderThickness" Value="1.2"/>
+      <Setter Property="CornerRadius" Value="20"/>
+      <Setter Property="Padding" Value="18"/>
+      <Setter Property="BoxShadow" Value="0 6 22 0 #24C695B2"/>
+    </Style>
+  </Application.Styles>
+</Application>

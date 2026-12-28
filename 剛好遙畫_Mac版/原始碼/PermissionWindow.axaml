@@ -1,0 +1,33 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="RemoteControl.PermissionWindow" x:ClassModifier="internal"
+        Title="Mac 權限" Width="560" SizeToContent="Height" CanResize="False" WindowStartupLocation="CenterOwner" Background="#E4F2FF">
+  <StackPanel Margin="18" Spacing="12">
+    <Border Classes="panel">
+      <StackPanel Spacing="10">
+        <DockPanel>
+          <TextBlock x:Name="CaptureState" DockPanel.Dock="Right" FontSize="13" VerticalAlignment="Center"/>
+          <TextBlock Classes="bold" Text="螢幕錄製（必要）" FontSize="16"/>
+        </DockPanel>
+        <TextBlock Text="平板要看到電腦畫面，需要這個權限。在清單中打開「剛好遙畫」，再按「重新開啟程式」才會生效。" TextWrapping="Wrap" LineHeight="22"/>
+        <StackPanel x:Name="CaptureButtons" Orientation="Horizontal" Spacing="10">
+          <Button x:Name="AskCapture" Theme="{StaticResource Btn}" Classes="primary" Content="打開系統設定"/>
+          <Button x:Name="Relaunch" Theme="{StaticResource Btn}" Content="重新開啟程式"/>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+    <Border Classes="panel">
+      <StackPanel Spacing="10">
+        <DockPanel>
+          <TextBlock x:Name="ControlState" DockPanel.Dock="Right" FontSize="13" VerticalAlignment="Center"/>
+          <TextBlock Classes="bold" Text="輔助使用（遙控需要）" FontSize="16"/>
+        </DockPanel>
+        <TextBlock Text="用平板控制滑鼠和鍵盤，需要這個權限。在清單中打開「剛好遙畫」就會生效。只看畫面和畫記可以略過。" TextWrapping="Wrap" LineHeight="22"/>
+        <StackPanel x:Name="ControlButtons" Orientation="Horizontal">
+          <Button x:Name="AskControl" Theme="{StaticResource Btn}" Classes="primary" Content="打開系統設定"/>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+    <TextBlock FontSize="13" LineHeight="20" TextWrapping="Wrap" Margin="6,0" Foreground="{StaticResource Soft}"
+               Text="清單中已經打開，這裡卻顯示「尚未允許」？更新程式後會這樣。請在清單中選取「剛好遙畫」，按「－」移除，再回來重新按「打開系統設定」。"/>
+  </StackPanel>
+</Window>

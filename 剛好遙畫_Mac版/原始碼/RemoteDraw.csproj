@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>RemoteControl</RootNamespace>
+    <AssemblyName>RemoteDraw</AssemblyName>
+    <Product>剛好遙畫</Product>
+    <Description>區網平板遙控+畫記工具</Description>
+    <Version>1.1.2</Version>
+    <Company>阿剛老師</Company>
+    <Copyright>Copyright © 2026 阿剛老師(https://kentxchang.blogspot.tw)</Copyright>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SatelliteResourceLanguages>zh-Hant</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Avalonia" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
+    <EmbeddedResource Include="wwwroot/*" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
