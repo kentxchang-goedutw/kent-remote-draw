@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+.dev.vars
+bin/
+obj/
+dist/
+部署結果.txt

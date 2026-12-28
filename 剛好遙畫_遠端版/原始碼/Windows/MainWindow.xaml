@@ -1,0 +1,341 @@
+<Window x:Class="RemoteControl.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="剛好遙畫遠端版 v1.3.0" Width="800" Height="704"
+        WindowStartupLocation="CenterScreen" ResizeMode="CanMinimize" WindowStyle="None"
+        FontFamily="Segoe UI, Microsoft JhengHei UI" FontSize="14" Foreground="{DynamicResource Ink}"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="54" GlassFrameThickness="1" ResizeBorderThickness="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <!-- 馬卡龍配色 -->
+        <SolidColorBrush x:Key="Ink" Color="#433242"/>
+        <SolidColorBrush x:Key="Soft" Color="#6E586C"/>
+        <SolidColorBrush x:Key="Card" Color="#DEFFFFFF"/>
+        <SolidColorBrush x:Key="Line" Color="#E6CCE0"/>
+        <SolidColorBrush x:Key="Mint" Color="#5DC9AD"/>
+        <SolidColorBrush x:Key="Berry" Color="#D64572"/>
+        <SolidColorBrush x:Key="FieldBg" Color="#FCFFFFFF"/>
+        <LinearGradientBrush x:Key="Strawberry" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#FFB7CB" Offset="0"/>
+            <GradientStop Color="#FF95B2" Offset=".52"/>
+            <GradientStop Color="#FFB39B" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="Pistachio" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#CFF7EB" Offset="0"/>
+            <GradientStop Color="#B3ECDD" Offset="1"/>
+        </LinearGradientBrush>
+
+        <Style x:Key="Focus">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Rectangle Margin="-3" RadiusX="14" RadiusY="14" Stroke="#D64572" StrokeThickness="2"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+            <Setter Property="Background" Value="#FFF5F9"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border x:Name="Bg" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="1" CornerRadius="12"/>
+                            <Border x:Name="Shade" Background="#E05780" Opacity="0" CornerRadius="12"/>
+                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Shade" Property="Opacity" Value=".09"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Shade" Property="Opacity" Value=".18"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="{StaticResource Strawberry}"/>
+            <Setter Property="BorderBrush" Value="#F38CA9"/>
+            <Setter Property="Foreground" Value="#431E2B"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style x:Key="MintBtn" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="{StaticResource Pistachio}"/>
+            <Setter Property="BorderBrush" Value="#8BD9C5"/>
+            <Setter Property="Foreground" Value="#1E4A41"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="Caption" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Width" Value="38"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+        </Style>
+
+        <Style x:Key="Field" TargetType="Control">
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+            <Setter Property="Background" Value="{StaticResource FieldBg}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Control">
+                        <Border x:Name="Box" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1.2" CornerRadius="12">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="10,0" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="#D64572"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value=".55"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Row" Background="Transparent" CornerRadius="8" Padding="9,7"><ContentPresenter/></Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Row" Property="Background" Value="#FFE6F0"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="{StaticResource FieldBg}" BorderBrush="{StaticResource Line}" BorderThickness="1.2" CornerRadius="12">
+                                            <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" Foreground="{StaticResource Soft}"
+                                                       HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" IsHitTestVisible="False" Margin="12,0,30,0" VerticalAlignment="Center"/>
+                            <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Placement="Bottom" VerticalOffset="4">
+                                <Border Background="#FFFDFE" BorderBrush="{StaticResource Line}" BorderThickness="1.2" CornerRadius="12" Padding="4"
+                                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
+                                    <Border.Effect>
+                                        <DropShadowEffect Color="#9E7490" Opacity=".18" BlurRadius="16" ShadowDepth="4"/>
+                                    </Border.Effect>
+                                    <ItemsPresenter/>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Switch" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <DockPanel Background="Transparent">
+                            <Border x:Name="Track" DockPanel.Dock="Right" Width="46" Height="26" CornerRadius="13" Background="#E4D4E0" BorderBrush="#D2BCD0" BorderThickness="1">
+                                <Ellipse x:Name="Knob" Width="18" Height="18" Fill="White" HorizontalAlignment="Left" Margin="3,0"/>
+                            </Border>
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="#63CCB0"/>
+                                <Setter TargetName="Track" Property="BorderBrush" Value="#4AB69A"/>
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Panel" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource Card}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+            <Setter Property="BorderThickness" Value="1.2"/>
+            <Setter Property="CornerRadius" Value="20"/>
+            <Setter Property="Padding" Value="18"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="#C695B2" Opacity=".14" BlurRadius="22" ShadowDepth="6"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Soft}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <!-- 背景:淡藍色系法式馬卡龍粉彩 -->
+        <Rectangle>
+            <Rectangle.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#EAF6FF" Offset="0"/>
+                    <GradientStop Color="#DCEEFF" Offset=".52"/>
+                    <GradientStop Color="#E6F8FB" Offset="1"/>
+                </LinearGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+        <Rectangle>
+            <Rectangle.Fill>
+                <RadialGradientBrush Center=".1,.05" GradientOrigin=".1,.05" RadiusX=".62" RadiusY=".65">
+                    <GradientStop Color="#A69ED6FF" Offset="0"/>
+                    <GradientStop Color="#009ED6FF" Offset="1"/>
+                </RadialGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+        <Rectangle>
+            <Rectangle.Fill>
+                <RadialGradientBrush Center=".95,.08" GradientOrigin=".95,.08" RadiusX=".55" RadiusY=".6">
+                    <GradientStop Color="#80C7D8FF" Offset="0"/>
+                    <GradientStop Color="#00C7D8FF" Offset="1"/>
+                </RadialGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+        <Rectangle>
+            <Rectangle.Fill>
+                <RadialGradientBrush Center=".95,1" GradientOrigin=".95,1" RadiusX=".6" RadiusY=".65">
+                    <GradientStop Color="#99B2EFE8" Offset="0"/>
+                    <GradientStop Color="#00B2EFE8" Offset="1"/>
+                </RadialGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+
+        <Grid Margin="22,0,22,12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="60"/>
+                <RowDefinition/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="300"/>
+                <ColumnDefinition Width="18"/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 標題列 -->
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Grid.ColumnSpan="2">
+                <Image Source="icon.png" Width="34" Height="34" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="剛好遙畫遠端版 v1.3.0" FontSize="18" FontWeight="Bold" LineHeight="21"/>
+                    <TextBlock Text="用代碼遠端遙控+畫記" FontSize="11.5" Foreground="{StaticResource Soft}"/>
+                </StackPanel>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-10,0">
+                <Button Style="{StaticResource Caption}" Content="&#xE921;" Click="Minimize_Click" ToolTip="最小化" AutomationProperties.Name="最小化"/>
+                <Button Style="{StaticResource Caption}" Content="&#xE8BB;" Click="Close_Click" ToolTip="縮到系統匣" AutomationProperties.Name="縮到系統匣"/>
+            </StackPanel>
+
+            <!-- 左:代碼與 QR Code -->
+            <Border Grid.Row="1" Style="{StaticResource Panel}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="平板掃描,或開啟網頁輸入代碼" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,12"/>
+                    <Button x:Name="CopyUrl" DockPanel.Dock="Bottom" Content="複製網址" Click="CopyUrl_Click" Margin="0,8,0,0"/>
+                    <TextBlock x:Name="SiteText" DockPanel.Dock="Bottom" FontSize="12.5" Foreground="{StaticResource Soft}" TextWrapping="Wrap" TextAlignment="Center" MinHeight="18" Margin="0,2,0,0"/>
+                    <TextBlock x:Name="Code" DockPanel.Dock="Bottom" Text="---- ----" FontSize="34" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite"/>
+                    <Border Background="White" BorderBrush="#F2DFEC" BorderThickness="1.2" CornerRadius="16" Padding="18">
+                        <Grid>
+                            <Image x:Name="Qr" RenderOptions.BitmapScalingMode="HighQuality" AutomationProperties.Name="連線 QR Code"/>
+                            <TextBlock x:Name="QrHint" Text="啟動服務後&#10;在這裡顯示 QR Code" Foreground="{StaticResource Soft}" TextAlignment="Center"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                </DockPanel>
+            </Border>
+
+            <!-- 右:狀態與設定 -->
+            <Grid Grid.Row="1" Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="14"/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
+                <Border Style="{StaticResource Panel}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Grid Width="26" Height="26" Margin="0,0,12,0">
+                                <Ellipse x:Name="Halo" Fill="{Binding Fill, ElementName=Dot}" Opacity=".35"/>
+                                <Ellipse x:Name="Dot" Width="14" Height="14" Fill="#A799B3"/>
+                            </Grid>
+                            <TextBlock x:Name="Status" FontSize="22" FontWeight="Bold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <UniformGrid Columns="3" Margin="-4,16,-4,0">
+                            <Button x:Name="Toggle" Style="{StaticResource Primary}" Margin="4,0" Height="42" Click="Toggle_Click"/>
+                            <Button x:Name="Disconnect" Content="中斷連線" Margin="4,0" Height="42" Click="Disconnect_Click"/>
+                            <Button x:Name="ClearAnnotations" Style="{StaticResource MintBtn}" Content="清除畫記" Margin="4,0" Height="42" Click="ClearAnnotations_Click" IsEnabled="False"/>
+                        </UniformGrid>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="2" Style="{StaticResource Panel}">
+                    <StackPanel>
+                        <TextBlock x:Name="PasswordLabel" Style="{StaticResource Label}"/>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" x:Name="SetPassword" Content="儲存密碼" Margin="8,0,0,0" Width="126" Click="SetPassword_Click"/>
+                            <PasswordBox x:Name="Password" Style="{StaticResource Field}" CaretBrush="{StaticResource Ink}" KeyDown="Password_KeyDown" AutomationProperties.Name="密碼"/>
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Label}" Text="網站網址(依照部署教學取得)" Margin="0,12,0,6"/>
+                        <TextBox x:Name="Site" Style="{StaticResource Field}" CaretBrush="{StaticResource Ink}" KeyDown="Site_KeyDown" ToolTip="例如 https://remote-draw.您的帳號.workers.dev" AutomationProperties.Name="網站網址"/>
+                        <TextBlock Style="{StaticResource Label}" Text="網站金鑰(部署時顯示的那一串)" Margin="0,12,0,6"/>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="儲存網站" Margin="8,0,0,0" Width="126" Click="SaveSite_Click"/>
+                            <PasswordBox x:Name="SiteKey" Style="{StaticResource Field}" CaretBrush="{StaticResource Ink}" KeyDown="Site_KeyDown" AutomationProperties.Name="網站金鑰"/>
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Label}" Text="固定代碼(自訂 8 位數,留空會自動更換)" Margin="0,12,0,6"/>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="儲存代碼" Margin="8,0,0,0" Width="126" Click="SaveCode_Click"/>
+                            <TextBox x:Name="FixedCode" Style="{StaticResource Field}" CaretBrush="{StaticResource Ink}" MaxLength="12" InputMethod.IsInputMethodEnabled="False" KeyDown="FixedCode_KeyDown" AutomationProperties.Name="固定代碼"/>
+                        </DockPanel>
+                        <CheckBox x:Name="AutoAllow" Style="{StaticResource Switch}" Content="自動允許連線(不用在電腦上按「允許」)" Margin="0,14,0,0" Click="AutoAllow_Click"/>
+                        <CheckBox x:Name="PreventSleep" Style="{StaticResource Switch}" Content="服務執行時不讓電腦睡眠" Margin="0,10,0,0" Click="PreventSleep_Click"/>
+                        <TextBlock x:Name="Message" Foreground="{StaticResource Berry}" TextWrapping="Wrap" FontSize="13" Margin="0,10,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- 版權說明 -->
+            <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Foreground="{StaticResource Soft}" FontSize="12.5" HorizontalAlignment="Center" Margin="0,12,0,0">
+                <Run Text="Made by "/><Hyperlink NavigateUri="https://kentxchang.blogspot.tw" RequestNavigate="Link_RequestNavigate" Foreground="{StaticResource Berry}">阿剛老師</Hyperlink><Run Text=" | 非商業授權 PolyForm Noncommercial 1.0.0,禁止販售"/>
+            </TextBlock>
+        </Grid>
+    </Grid>
+</Window>

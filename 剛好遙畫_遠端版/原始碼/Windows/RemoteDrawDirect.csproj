@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- 只用到系統匣圖示與剪貼簿 -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <AssemblyName>剛好遙畫遠端版</AssemblyName>
+    <AssemblyTitle>剛好遙畫遠端版</AssemblyTitle>
+    <Product>剛好遙畫遠端版</Product>
+    <Description>用代碼遠端遙控+畫記</Description>
+    <Version>1.3.0</Version>
+    <AssemblyVersion>1.3.0.0</AssemblyVersion>
+    <FileVersion>1.3.0.0</FileVersion>
+    <Company>阿剛老師</Company>
+    <Copyright>Copyright © 2026 阿剛老師(https://kentxchang.blogspot.tw)</Copyright>
+    <SatelliteResourceLanguages>zh-Hant</SatelliteResourceLanguages>
+    <RootNamespace>RemoteControl</RootNamespace>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 避免與 WPF 的同名類別衝突 -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="QRCoder" Version="1.6.0" />
+    <Resource Include="icon.png" />
+    <Compile Include="..\共用\*.cs" LinkBase="共用" />
+    <!-- libdatachannel 0.25,用 native\build.sh 產生 -->
+    <None Include="..\native\win-x64\datachannel.dll" Link="datachannel.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>RemoteControl</RootNamespace>
+    <AssemblyName>RemoteDrawDirect</AssemblyName>
+    <Product>剛好遙畫遠端版</Product>
+    <Description>用代碼遠端遙控+畫記</Description>
+    <Version>1.3.0</Version>
+    <Company>阿剛老師</Company>
+    <Copyright>Copyright © 2026 阿剛老師(https://kentxchang.blogspot.tw)</Copyright>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SatelliteResourceLanguages>zh-Hant</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+    <NativeArch>$(RuntimeIdentifier.Replace('osx-', ''))</NativeArch>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
+    <EmbeddedResource Include="icon.png" LogicalName="icon.png" />
+    <Compile Include="../共用/*.cs" LinkBase="共用" />
+    <!-- libdatachannel 0.25,用 native/build.sh 產生 -->
+    <None Include="../native/osx-$(NativeArch)/libdatachannel.dylib" Link="libdatachannel.dylib" CopyToPublishDirectory="Always" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" Condition="$(RuntimeIdentifier.StartsWith('osx'))" />
+  </ItemGroup>
+</Project>

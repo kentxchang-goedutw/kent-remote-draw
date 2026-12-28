@@ -1,0 +1,17 @@
+{
+  // 網站名稱,會變成網址的開頭:https://remote-draw.您的帳號.workers.dev
+  "name": "remote-draw",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+
+  // 網頁檔案由 Cloudflare 直接提供,不計入每日次數
+  "assets": { "directory": "./public" },
+
+  // 配對代碼用的 Durable Object。免費方案只能使用 SQLite 類型
+  "durable_objects": { "bindings": [{ "name": "LOBBY", "class_name": "Lobby" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby"] }],
+
+  "observability": { "enabled": false }
+}

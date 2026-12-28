@@ -13,6 +13,8 @@
 
 > **使用 Mac 的老師：** 請看 [Mac 版說明](剛好遙畫_Mac版/README.md)。需要 macOS 14 以上，Apple 晶片和 Intel 的 Mac 各用不同的 zip，可從 [Releases](https://github.com/kentxchang-goedutw/kent-remote-draw/releases/latest) 下載。
 
+> **平板和電腦不在同一個網路：** 請用[剛好遙畫遠端版](剛好遙畫_遠端版/README.md)(Windows／Mac)。用 8 位數代碼連線，需要先用免費的 Cloudflare 帳號部署一次網站。可從[遠端版 1.3.0 下載頁](https://github.com/kentxchang-goedutw/kent-remote-draw/releases/tag/remote-v1.3.0)下載。
+
 ---
 
 ## 為什麼適合教學現場？
