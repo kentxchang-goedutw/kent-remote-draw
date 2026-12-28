@@ -34,6 +34,8 @@ sealed class AnnotationOverlay : Window
     {
         base.OnSourceInitialized(e);
         _hwnd = new WindowInteropHelper(this).Handle;
+        // 全螢幕透明視窗用顯示卡繪圖時,部分電腦要一秒以上才會更新一次筆跡
+        ((HwndSource)PresentationSource.FromVisual(this)).CompositionTarget.RenderMode = RenderMode.SoftwareOnly;
         nint style = GetWindowLongPtr(_hwnd, GWL_EXSTYLE);
         style |= WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
         SetWindowLongPtr(_hwnd, GWL_EXSTYLE, style);
