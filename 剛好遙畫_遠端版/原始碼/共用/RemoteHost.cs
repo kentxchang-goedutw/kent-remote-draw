@@ -90,7 +90,7 @@ sealed class RemoteHost(
         socket.Options.KeepAliveTimeout = TimeSpan.FromSeconds(20);
         socket.Options.CollectHttpResponseDetails = true;
         // 沒有 User-Agent 的連線會被 workers.dev 的瀏覽器檢查擋下
-        socket.Options.SetRequestHeader("User-Agent", "Mozilla/5.0 (compatible; RemoteDraw/1.0)");
+        socket.Options.SetRequestHeader("User-Agent", WebConnector.UserAgent);
         socket.Options.SetRequestHeader("X-Device", DeviceId);
         if (settings.HostKey != "") socket.Options.SetRequestHeader("X-Host-Key", settings.HostKey);
     }
@@ -110,7 +110,7 @@ sealed class RemoteHost(
                     if (settings.FixedCode != "") socket.Options.SetRequestHeader("X-Fixed-Code", settings.FixedCode);
                     using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
                     timeout.CancelAfter(20_000);
-                    await socket.ConnectAsync(new Uri("ws" + settings.SiteUrl[4..] + "/api/host"), timeout.Token);
+                    await WebConnector.ConnectAsync(socket, new Uri("ws" + settings.SiteUrl[4..] + "/api/host"), timeout.Token);
                     _signal = socket;
                     await SignalAsync(new { t = "resume", id = _resume });
                     SiteChanged?.Invoke(null);
@@ -125,11 +125,10 @@ sealed class RemoteHost(
                     problem = socket.HttpStatusCode switch
                     {
                         HttpStatusCode.Unauthorized => "網站金鑰不正確",
-                        HttpStatusCode.NotFound or HttpStatusCode.OK or HttpStatusCode.UpgradeRequired => "這個網址不是剛好遙畫的網站",
                         HttpStatusCode.Forbidden => "網站拒絕連線,可能被學校的網路設備擋下",
                         HttpStatusCode.TooManyRequests => "網站今天的免費額度用完了,早上 8 點後會恢復",
                         HttpStatusCode.ServiceUnavailable or HttpStatusCode.InternalServerError => "網站暫時無法使用",
-                        _ => "連不上網站",
+                        _ => stop.IsCancellationRequested ? "" : await WebConnector.ExplainAsync(e, settings.SiteUrl, stop),
                     };
                 }
                 _signal = null;
@@ -259,7 +258,7 @@ sealed class RemoteHost(
             using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop))
             {
                 timeout.CancelAfter(ConnectTimeout);
-                await web.ConnectAsync(new Uri("ws" + settings.SiteUrl[4..] + "/api/relay"), timeout.Token);
+                await WebConnector.ConnectAsync(web, new Uri("ws" + settings.SiteUrl[4..] + "/api/relay"), timeout.Token);
             }
             using var socket = new RelaySocket(web, own, guestKey);
             _relays[guest] = socket;
