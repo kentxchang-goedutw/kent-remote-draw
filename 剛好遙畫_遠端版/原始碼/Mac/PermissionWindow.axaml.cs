@@ -18,6 +18,14 @@ sealed partial class PermissionWindow : Window
         InitializeComponent();
         AskCapture.Click += (_, _) => Mac.AskCapture();
         AskControl.Click += (_, _) => Mac.AskControl();
+        Reset.Click += async (_, _) =>
+        {
+            Reset.IsEnabled = false;
+            ResetHint.Text = await Mac.ResetPermissionsAsync()
+                ? "已重設。請按「打開系統設定」重新允許，再按「重新開啟程式」。若仍無效，在清單中用「−」移除本程式後再試。"
+                : "無法自動清除。請按「打開系統設定」，在清單中用「−」移除本程式，再重新允許。";
+            Reset.IsEnabled = true;
+        };
         Relaunch.Click += (_, _) => relaunch();
         KeyDown += (_, e) =>
         {
@@ -33,6 +41,7 @@ sealed partial class PermissionWindow : Window
     {
         Show(CaptureState, CaptureButtons, Mac.CanCapture);
         Show(ControlState, ControlButtons, Mac.CanControl);
+        ResetRow.IsVisible = !Mac.CanCapture || !Mac.CanControl;
     }
 
     static void Show(TextBlock state, Control buttons, bool allowed)

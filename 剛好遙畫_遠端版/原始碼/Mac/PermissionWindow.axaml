@@ -27,7 +27,10 @@
         </StackPanel>
       </StackPanel>
     </Border>
-    <TextBlock FontSize="13" LineHeight="20" TextWrapping="Wrap" Margin="6,0" Foreground="{StaticResource Soft}"
-               Text="清單中已經打開，這裡卻顯示「尚未允許」？更新程式後會這樣。請在清單中選取「剛好遙畫遠端版」，按「－」移除，再回來重新按「打開系統設定」。"/>
+    <DockPanel x:Name="ResetRow" Margin="6,0">
+      <Button x:Name="Reset" DockPanel.Dock="Right" Theme="{StaticResource Btn}" Content="重設權限" Margin="14,0,0,0" VerticalAlignment="Center"/>
+      <TextBlock x:Name="ResetHint" FontSize="13" LineHeight="20" TextWrapping="Wrap" Foreground="{StaticResource Soft}" VerticalAlignment="Center"
+                 Text="系統設定裡已經打開，這裡卻顯示「尚未允許」？更新程式後會這樣。請按「重設權限」，再重新允許一次。"/>
+    </DockPanel>
   </StackPanel>
 </Window>

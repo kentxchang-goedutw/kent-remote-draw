@@ -288,6 +288,29 @@ static unsafe partial class Mac
         OpenSettings("Privacy_Accessibility");
     }
 
+    /// <summary>
+    /// 清除這個程式尚未生效的權限紀錄。沒有開發者憑證的程式更新後,系統仍留著舊版的紀錄:
+    /// 清單裡看起來已打開,對新版卻無效,要清除後重新允許。全部清除成功時傳回 true。
+    /// </summary>
+    public static Task<bool> ResetPermissionsAsync() => Task.Run(() =>
+    {
+        if (!On || Bundle == "") return false;
+        bool capture = CanCapture || Reset("ScreenCapture");
+        bool control = CanControl || Reset("Accessibility");
+        return capture && control;
+
+        static bool Reset(string service)
+        {
+            try
+            {
+                using var reset = Process.Start("/usr/bin/tccutil", ["reset", service, "tw.kentxchang.remotedraw.direct"]);
+                reset.WaitForExit();
+                return reset.ExitCode == 0;
+            }
+            catch { return false; }
+        }
+    });
+
     static void OpenSettings(string page) => Open("x-apple.systempreferences:com.apple.preference.security?" + page);
 
     public static void Open(string target) => Process.Start(On ? "/usr/bin/open" : "xdg-open", [target]).Dispose();

@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="RemoteControl.MainWindow" x:ClassModifier="internal"
-        Title="剛好遙畫遠端版 v1.3.1" Width="800" Height="718"
+        Title="剛好遙畫遠端版 v1.3.2" Width="800" Height="718"
         WindowStartupLocation="CenterScreen" CanResize="False"
         ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="60">
   <Panel>
@@ -45,7 +45,7 @@
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="62,0,0,0">
           <Image x:Name="Logo" Width="34" Height="34"/>
           <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-            <TextBlock Classes="bold" Text="剛好遙畫遠端版 v1.3.1" FontSize="18"/>
+            <TextBlock Classes="bold" Text="剛好遙畫遠端版 v1.3.2" FontSize="18"/>
             <TextBlock Text="用代碼遠端遙控+畫記" FontSize="11.5" Foreground="{StaticResource Soft}"/>
           </StackPanel>
         </StackPanel>
